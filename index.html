@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Reader</title>
+    <style>
+        /* Safari Reader Color Themes */
+        :root[data-theme="white"] {
+            --bg-color: #ffffff;
+            --text-color: #000000;
+            --text-secondary: #666666;
+            --border-color: #e5e5e5;
+            --toolbar-bg: rgba(255, 255, 255, 0.95);
+            --button-bg: #f2f2f7;
+            --button-active: #e5e5ea;
+            --theme-indicator: #000000;
+        }
+
+        :root[data-theme="sepia"] {
+            --bg-color: #f7f0e0;
+            --text-color: #3c3020;
+            --text-secondary: #756c5a;
+            --border-color: #e8dcc8;
+            --toolbar-bg: rgba(247, 240, 224, 0.95);
+            --button-bg: #ebe4d4;
+            --button-active: #dfd8c8;
+            --theme-indicator: #3c3020;
+        }
+
+        :root[data-theme="gray"] {
+            --bg-color: #2d2d2d;
+            --text-color: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --border-color: #404040;
+            --toolbar-bg: rgba(45, 45, 45, 0.95);
+            --button-bg: #3a3a3a;
+            --button-active: #4a4a4a;
+            --theme-indicator: #e0e0e0;
+        }
+
+        :root[data-theme="black"] {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --text-secondary: #999999;
+            --border-color: #1c1c1c;
+            --toolbar-bg: rgba(0, 0, 0, 0.95);
+            --button-bg: #1c1c1c;
+            --button-active: #2c2c2c;
+            --theme-indicator: #ffffff;
+        }
+
+        /* Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            transition: background-color 0.2s ease, color 0.2s ease;
+            padding-bottom: 80px; /* Space for bottom toolbar */
+        }
+
+        /* Top Bar */
+        .top-bar {
+            position: sticky;
+            top: 0;
+            background: var(--toolbar-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 0.5px solid var(--border-color);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            min-height: 44px;
+        }
+
+        .reader-title {
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.4px;
+        }
+
+        .edit-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            font-size: 28px;
+            padding: 4px;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+            line-height: 1;
+        }
+
+        .edit-btn:active {
+            opacity: 1;
+        }
+
+        /* Content Area */
+        .content-wrapper {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 20px 20px 40px;
+        }
+
+        .reader-content {
+            font-family: 'Charter', 'Georgia', 'Times New Roman', serif;
+            font-size: var(--font-size, 18px);
+            line-height: 1.7;
+            color: var(--text-color);
+        }
+
+        /* Typography */
+        .reader-content h1,
+        .reader-content h2,
+        .reader-content h3,
+        .reader-content h4,
+        .reader-content h5,
+        .reader-content h6 {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-weight: 700;
+            line-height: 1.25;
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+            color: var(--text-color);
+            letter-spacing: -0.5px;
+        }
+
+        .reader-content h1 { font-size: 2em; }
+        .reader-content h2 { font-size: 1.6em; }
+        .reader-content h3 { font-size: 1.35em; }
+        .reader-content h4 { font-size: 1.15em; }
+
+        .reader-content p {
+            margin-bottom: 1.4em;
+            color: var(--text-color);
+        }
+
+        .reader-content a {
+            color: #007aff;
+            text-decoration: none;
+        }
+
+        .reader-content a:hover {
+            text-decoration: underline;
+        }
+
+        .reader-content img {
+            max-width: 100%;
+            height: auto;
+            margin: 1.5em 0;
+        }
+
+        .reader-content ul,
+        .reader-content ol {
+            margin: 1.4em 0;
+            padding-left: 2em;
+        }
+
+        .reader-content li {
+            margin-bottom: 0.5em;
+        }
+
+        .reader-content blockquote {
+            border-left: 3px solid var(--text-secondary);
+            padding-left: 20px;
+            margin: 1.5em 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .reader-content pre {
+            background: var(--button-bg);
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 1.5em 0;
+            font-size: 0.9em;
+        }
+
+        .reader-content code {
+            background: var(--button-bg);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+            font-size: 0.9em;
+        }
+
+        .reader-content pre code {
+            background: transparent;
+            padding: 0;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 72px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-color);
+        }
+
+        .empty-state p {
+            font-size: 15px;
+            color: var(--text-secondary);
+        }
+
+        /* Input Section */
+        .input-section {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-color);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .input-section.visible {
+            transform: translateY(0);
+        }
+
+        .input-header {
+            background: var(--toolbar-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 0.5px solid var(--border-color);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .input-title {
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .close-btn, .render-btn {
+            background: transparent;
+            border: none;
+            color: #007aff;
+            font-size: 17px;
+            font-weight: 400;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        .render-btn {
+            font-weight: 600;
+        }
+
+        .input-content {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            min-height: 300px;
+            padding: 12px;
+            font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            resize: none;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #007aff;
+        }
+
+        /* Bottom Toolbar */
+        .bottom-toolbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--toolbar-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-top: 0.5px solid var(--border-color);
+            padding: 8px 16px 8px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+            padding-bottom: max(8px, env(safe-area-inset-bottom));
+        }
+
+        .toolbar-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            font-size: 24px;
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .toolbar-btn:active {
+            opacity: 1;
+        }
+
+        .font-size-btn {
+            font-size: 18px;
+            font-weight: 600;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .toolbar-btn.small-a {
+            font-size: 16px;
+        }
+
+        .toolbar-btn.large-a {
+            font-size: 22px;
+        }
+
+        /* Theme Selector */
+        .theme-selector {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--toolbar-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 0.5px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 150;
+        }
+
+        .theme-selector.visible {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .theme-label {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-align: center;
+            opacity: 0.6;
+        }
+
+        .theme-options {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .theme-option {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .theme-option:active {
+            transform: scale(0.9);
+        }
+
+        .theme-option.active {
+            border-color: var(--theme-indicator);
+        }
+
+        .theme-option.active::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .theme-white {
+            background: #ffffff;
+            border: 2px solid #d1d1d6;
+        }
+
+        .theme-white::after {
+            color: #000000;
+        }
+
+        .theme-sepia {
+            background: #f7f0e0;
+        }
+
+        .theme-sepia::after {
+            color: #3c3020;
+        }
+
+        .theme-gray {
+            background: #2d2d2d;
+        }
+
+        .theme-gray::after {
+            color: #e0e0e0;
+        }
+
+        .theme-black {
+            background: #000000;
+        }
+
+        .theme-black::after {
+            color: #ffffff;
+        }
+
+        /* Responsive */
+        @media (min-width: 768px) {
+            .content-wrapper {
+                padding: 40px 40px 60px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <div class="reader-title">Reader</div>
+        <button class="edit-btn" id="editBtn" aria-label="Edit HTML">✏️</button>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-wrapper">
+        <div class="reader-content" id="readerContent">
+            <div class="empty-state">
+                <div class="empty-state-icon">📄</div>
+                <h3>No Content</h3>
+                <p>Tap the edit button to paste HTML</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Toolbar -->
+    <div class="bottom-toolbar">
+        <button class="toolbar-btn small-a" id="decreaseFont" aria-label="Decrease font size">A</button>
+        <button class="toolbar-btn large-a" id="increaseFont" aria-label="Increase font size">A</button>
+        <button class="toolbar-btn" id="themeBtn" aria-label="Change theme">●</button>
+        <button class="toolbar-btn" id="moreBtn" aria-label="More options">⋯</button>
+    </div>
+
+    <!-- Theme Selector -->
+    <div class="theme-selector" id="themeSelector">
+        <div class="theme-label">APPEARANCE</div>
+        <div class="theme-options">
+            <button class="theme-option theme-white active" data-theme="white" aria-label="White theme"></button>
+            <button class="theme-option theme-sepia" data-theme="sepia" aria-label="Sepia theme"></button>
+            <button class="theme-option theme-gray" data-theme="gray" aria-label="Gray theme"></button>
+            <button class="theme-option theme-black" data-theme="black" aria-label="Black theme"></button>
+        </div>
+    </div>
+
+    <!-- Input Section -->
+    <div class="input-section" id="inputSection">
+        <div class="input-header">
+            <button class="close-btn" id="closeBtn">Cancel</button>
+            <div class="input-title">Paste HTML</div>
+            <button class="render-btn" id="renderBtn">Done</button>
+        </div>
+        <div class="input-content">
+            <textarea
+                id="htmlInput"
+                placeholder="Paste your HTML code here..."
+                spellcheck="false"
+            ></textarea>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const htmlInput = document.getElementById('htmlInput');
+        const readerContent = document.getElementById('readerContent');
+        const editBtn = document.getElementById('editBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const renderBtn = document.getElementById('renderBtn');
+        const inputSection = document.getElementById('inputSection');
+        const increaseFont = document.getElementById('increaseFont');
+        const decreaseFont = document.getElementById('decreaseFont');
+        const themeBtn = document.getElementById('themeBtn');
+        const moreBtn = document.getElementById('moreBtn');
+        const themeSelector = document.getElementById('themeSelector');
+        const themeOptions = document.querySelectorAll('.theme-option');
+
+        // Settings
+        let settings = {
+            fontSize: 18,
+            theme: 'white'
+        };
+
+        // Initialize
+        function init() {
+            loadSettings();
+            applySettings();
+            attachEventListeners();
+        }
+
+        // Load settings
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem('safariReaderSettings');
+                if (saved) {
+                    settings = { ...settings, ...JSON.parse(saved) };
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+            }
+        }
+
+        // Save settings
+        function saveSettings() {
+            try {
+                localStorage.setItem('safariReaderSettings', JSON.stringify(settings));
+            } catch (error) {
+                console.error('Error saving settings:', error);
+            }
+        }
+
+        // Apply settings
+        function applySettings() {
+            // Font size
+            readerContent.style.setProperty('--font-size', `${settings.fontSize}px`);
+
+            // Theme
+            document.documentElement.setAttribute('data-theme', settings.theme);
+
+            // Update theme buttons
+            themeOptions.forEach(option => {
+                if (option.dataset.theme === settings.theme) {
+                    option.classList.add('active');
+                } else {
+                    option.classList.remove('active');
+                }
+            });
+        }
+
+        // Extract content
+        function extractContent(htmlString) {
+            try {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlString, 'text/html');
+
+                // Remove scripts, styles, noscript
+                doc.querySelectorAll('script, style, noscript').forEach(el => el.remove());
+
+                // Find main content
+                let content = doc.querySelector('article, main, [role="main"], .content, .post, .entry');
+
+                if (!content) {
+                    content = doc.body;
+                }
+
+                // Remove clutter
+                content.querySelectorAll('nav, header, footer, aside, .nav, .navigation, .menu, .sidebar, .advertisement, .ads, .social-share, .comments').forEach(el => el.remove());
+
+                // Get content
+                const textContent = content.textContent.trim();
+                let html = content.innerHTML.trim();
+
+                // Handle plain text
+                if (textContent && html.length < textContent.length * 1.5) {
+                    const lines = textContent.split('\n').filter(line => line.trim());
+                    html = lines.map(line => {
+                        const trimmed = line.trim();
+                        if (trimmed) {
+                            if (trimmed.length < 60 && !trimmed.endsWith('.') && !trimmed.endsWith(',')) {
+                                return `<h2>${trimmed}</h2>`;
+                            }
+                            return `<p>${trimmed}</p>`;
+                        }
+                        return '';
+                    }).join('\n');
+                }
+
+                if (!html || html.length < 10) {
+                    return null;
+                }
+
+                return html;
+            } catch (error) {
+                console.error('Error parsing HTML:', error);
+                return null;
+            }
+        }
+
+        // Show input section
+        function showInput() {
+            inputSection.classList.add('visible');
+            htmlInput.focus();
+        }
+
+        // Hide input section
+        function hideInput() {
+            inputSection.classList.remove('visible');
+        }
+
+        // Render content
+        function renderContent() {
+            const htmlCode = htmlInput.value.trim();
+
+            if (!htmlCode) {
+                readerContent.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📄</div>
+                        <h3>No Content</h3>
+                        <p>Paste some HTML to get started</p>
+                    </div>
+                `;
+                hideInput();
+                return;
+            }
+
+            const extracted = extractContent(htmlCode);
+
+            if (!extracted) {
+                readerContent.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚠️</div>
+                        <h3>Error</h3>
+                        <p>Could not parse HTML</p>
+                    </div>
+                `;
+            } else {
+                readerContent.innerHTML = extracted;
+            }
+
+            hideInput();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Font size
+        function increaseFontSize() {
+            if (settings.fontSize < 32) {
+                settings.fontSize += 2;
+                applySettings();
+                saveSettings();
+            }
+        }
+
+        function decreaseFontSize() {
+            if (settings.fontSize > 12) {
+                settings.fontSize -= 2;
+                applySettings();
+                saveSettings();
+            }
+        }
+
+        // Theme selector
+        function toggleThemeSelector() {
+            themeSelector.classList.toggle('visible');
+        }
+
+        function hideThemeSelector() {
+            themeSelector.classList.remove('visible');
+        }
+
+        function setTheme(theme) {
+            settings.theme = theme;
+            applySettings();
+            saveSettings();
+            setTimeout(hideThemeSelector, 300);
+        }
+
+        // More options
+        function showMoreOptions() {
+            const shouldClear = confirm('Clear all content?');
+            if (shouldClear) {
+                htmlInput.value = '';
+                readerContent.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📄</div>
+                        <h3>No Content</h3>
+                        <p>Tap the edit button to paste HTML</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Event listeners
+        function attachEventListeners() {
+            editBtn.addEventListener('click', showInput);
+            closeBtn.addEventListener('click', hideInput);
+            renderBtn.addEventListener('click', renderContent);
+            increaseFont.addEventListener('click', increaseFontSize);
+            decreaseFont.addEventListener('click', decreaseFontSize);
+            themeBtn.addEventListener('click', toggleThemeSelector);
+            moreBtn.addEventListener('click', showMoreOptions);
+
+            // Theme options
+            themeOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    setTheme(option.dataset.theme);
+                });
+            });
+
+            // Close theme selector when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!themeSelector.contains(e.target) && e.target !== themeBtn) {
+                    hideThemeSelector();
+                }
+            });
+
+            // Keyboard shortcuts
+            htmlInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    renderContent();
+                }
+            });
+
+            // Prevent escape from closing if we have content
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && inputSection.classList.contains('visible')) {
+                    hideInput();
+                }
+            });
+        }
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
